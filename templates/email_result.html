@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Gmail Scan</title>
+</head>
+
+<body style="background:#020617; color:white; text-align:center;">
+
+    <h1>Email Scan Result</h1>
+    
+    {% for mail in emails %}
+    <div style="border:1px solid white; margin:10px; padding:10px;">
+        <p><b>{{ mail.result }}</b></p>
+        <p>{{ mail.content }}</p>
+        <p>Risk: {{ mail.risk }}%</p>
+        <p>Reasons: {{ mail.reasons }}</p>
+    </div>
+    {% endfor %}
+
+    <a href="/">⬅ Back</a>
+
+</body>
+
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Cyber Shield Scanner</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            background: #020617;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+        }
+
+        h1 {
+            color: #38bdf8;
+            margin-top: 20px;
+        }
+
+        .card {
+            margin: auto;
+            margin-top: 20px;
+            width: 420px;
+            padding: 20px;
+            border-radius: 15px;
+            background: #0f172a;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+
+        input,
+        button {
+            width: 90%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        input {
+            background: #020617;
+            color: white;
+            border: 1px solid #1e293b;
+        }
+
+        button {
+            background: #38bdf8;
+            cursor: pointer;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        .section {
+            margin-top: 20px;
+        }
+       
+        #progress {
+            width: 100%;
+            height: 20px;
+            background: #1e293b;
+            margin-top: 10px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #bar {
+            height: 100%;
+            width: 0%;
+            background: #38bdf8;
+            transition: 0.5s;
+        }
+
+        #resultBox {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            white-space: pre-line;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .safe {
+            background: #022c22;
+            color: #22c55e;
+        }
+
+        .danger {
+            background: #2c0202;
+            color: #ef4444;
+        }
+
+        #alert {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: red;
+            padding: 15px;
+            border-radius: 10px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .links a {
+            display: inline-block;
+            margin: 8px;
+            padding: 8px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .dashboard {
+            background: #38bdf8;
+            color: black;
+        }
+
+        .login {
+            background: #22c55e;
+            color: black;
+        }
+
+        .register {
+            background: #facc15;
+            color: black;
+        }
+
+        .loading {
+            color: #38bdf8;
+            animation: blink 1s infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="alert">🚨 THREAT DETECTED 🚨</div>
+
+    <h1>🛡 CYBER SHIELD SCANNER</h1>
+
+    <div class="card">
+
+        <!-- FILE -->
+        <div class="section">
+            <h3>📁 File Scan</h3>
+
+            <form method="POST" enctype="multipart/form-data">
+                <input type="file" name="file" required>
+                <button type="submit" onclick="startScan()">Scan File</button>
+            </form>
+        </div>
+
+        <!-- 🔥 FOLDER UPLOAD -->
+    <div class="section">
+        <h3>📂 Folder Upload Scan</h3>
+    
+        <form action="/upload_folder" method="POST" enctype="multipart/form-data">
+    
+            <input type="file" id="folderInput" name="files" webkitdirectory multiple>
+            <button type="submit">Scan Full Folder</button>
+    
+        </form>
+    </div>
+        <!-- URL -->
+        <div class="section">
+            <h3>🌐 URL</h3>
+            <input type="text" id="url" placeholder="Enter URL">
+            <button type="button" onclick="scanURL()">Scan</button>
+        </div>
+
+        <!-- 🔥 GMAIL API -->
+        <div class="section">
+            <h3>📧 Gmail Scan (Secure)</h3>
+            <button onclick="scanGmail()">Scan Gmail Inbox</button>
+        </div>
+
+        <!-- PROCESS -->
+        <div class="section">
+            <h3>⚙️ Process Monitor</h3>
+            <button type="button" onclick="checkProcess()">Check</button>
+        </div>
+
+        <div id="progress">
+            <div id="bar"></div>
+        </div>
+        <div id="resultBox">Waiting...</div>
+
+        <div class="links">
+            <a href="/dashboard" class="dashboard">Dashboard</a>
+            <a href="/login" class="login">Login</a>
+            <a href="/register" class="register">Register</a>
+        </div>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+    <script>
+        const socket = io();
+
+        socket.on("new_scan", data => {
+            showResult("📁 " + data.file + "\n" + data.result + " | Risk: " + data.risk + "%");
+
+            if (data.result === "Ransomware") {
+                document.getElementById("alert").style.display = "block";
+            }
+        });
+
+        function startScan() {
+            let bar = document.getElementById("bar");
+            bar.style.width = "100%";
+        }
+
+        function showResult(text) {
+                let box = document.getElementById("resultBox");
+
+                if (text.includes("Ransomware") || text.includes("Suspicious") || text.includes("Malicious")) {
+                    box.className = "danger";
+                    document.getElementById("alert").style.display = "block";
+                } else {
+                    box.className = "safe";
+                }
+
+                box.innerText = text;
+            }
+
+        // 🔥 FIXED FOLDER SCAN
+        function scanFolder() {
+                let input = document.getElementById("folderInput");
+
+                if (input.files.length === 0) {
+                    alert("❌ Select folder first");
+                    return;
+                }
+
+                let formData = new FormData();
+
+                for (let i = 0; i < input.files.length; i++) {
+                    formData.append("files", input.files[i]);  // MUST MATCH BACKEND
+                }
+
+                fetch("/upload_folder", {
+                    method: "POST",
+                    body: formData
+                })
+                    .then(response => response.text())
+                    .then(html => {
+                        document.open();
+                        document.write(html);   // 👉 RESULT PAGE LOAD
+                        document.close();
+                    })
+                    .catch(err => console.error(err));
+            }
+
+       function scanURL() {
+
+            let urlValue = document.getElementById("url").value;
+
+            if (!urlValue) {
+                alert("Enter URL!");
+                return;
+            }
+
+            let form = document.createElement("form");
+            form.method = "POST";
+            form.action = "/scan_url";
+
+            let input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "url";
+            input.value = urlValue;
+
+            form.appendChild(input);
+            document.body.appendChild(form);
+
+            form.submit();
+        }
+         // 🔥 GMAIL SCAN
+          function scanGmail() {
+
+                let box = document.getElementById("resultBox");
+                box.className = "loading";
+                box.innerText = "🔐 Connecting to Gmail...\n⏳ Scanning emails...";
+
+                fetch("/scan_email")
+                    .then(res => res.json())
+                    .then(data => {
+
+                        let output = "📬 Gmail Scan Result\n\n";
+
+                        data.forEach((mail, index) => {
+
+                            output += `#${index + 1}\n`;
+                            output += "📧 " + mail.content + "\n";
+                            output += "➡ " + mail.result + " (" + mail.risk + "%)\n";
+
+                            if (mail.reasons.length > 0) {
+                                output += "⚠ Reasons:\n";
+                                mail.reasons.forEach(r => {
+                                    output += "- " + r + "\n";
+                                });
+                            }
+
+                            output += "\n";
+                        });
+
+                        showResult(output);
+                    })
+                    .catch(err => {
+                        showResult("❌ Gmail Error: " + err);
+                    });
+            }
+
+            function checkProcess() {
+                fetch("/process_monitor")
+                    .then(r => r.json())
+                    .then(d => {
+                        let text = "⚙️ Processes: " + d.total + "\n\n";
+
+                        d.suspicious.forEach(p => {
+                            text += "⚠ " + p.name + "\n";
+                        });
+
+                        showResult(text);
+                    });
+            }
+
+        function checkProcess() {
+            fetch("/process_monitor")
+                .then(r => r.json())
+                .then(d => {
+                    let text = "⚙️ Processes: " + d.total + "\n\n";
+
+                    d.suspicious.forEach(p => {
+                        text += "⚠ " + p.name + "\n";
+                    });
+
+                    showResult(text);
+                });
+        }
+    </script>
+
+</body>
+
+</html>

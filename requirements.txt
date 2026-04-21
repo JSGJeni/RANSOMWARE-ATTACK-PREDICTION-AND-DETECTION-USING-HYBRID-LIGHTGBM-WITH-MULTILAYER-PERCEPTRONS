@@ -1,0 +1,10 @@
+flask
+flask-socketio
+pandas
+joblib
+lightgbm
+scikit-learn
+matplotlib
+watchdog
+reportlab
+requests

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Scan Result</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            background: #020617;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+        }
+
+        h1 {
+            color: #38bdf8;
+        }
+
+        .card {
+            margin: auto;
+            margin-top: 20px;
+            width: 70%;
+            padding: 20px;
+            border-radius: 12px;
+            background: #0f172a;
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
+        }
+
+        .safe {
+            color: #22c55e;
+            font-weight: bold;
+        }
+
+        .danger {
+            color: #ef4444;
+            font-weight: bold;
+        }
+
+        .warn {
+            color: #facc15;
+            font-weight: bold;
+        }
+
+        .progress {
+            width: 100%;
+            background: #1e293b;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 20px;
+            width: 0%;
+            background: #38bdf8;
+            border-radius: 10px;
+            transition: 0.4s;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .box {
+            margin-top: 15px;
+            padding: 10px;
+            background: #020617;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            text-align: left;
+        }
+
+        #fileList {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .fileItem {
+            padding: 8px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .fileSafe {
+            color: #22c55e;
+        }
+
+        .fileDanger {
+            color: #ef4444;
+        }
+
+        .fileWarn {
+            color: #facc15;
+        }
+
+        #finalBox {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+
+        .finalSafe {
+            background: #022c22;
+            color: #22c55e;
+        }
+
+        .finalDanger {
+            background: #2c0202;
+            color: #ef4444;
+        }
+
+        .finalWarn {
+            background: #2c2a02;
+            color: #facc15;
+        }
+
+        a {
+            margin-top: 20px;
+            display: inline-block;
+            padding: 10px 20px;
+            background: #38bdf8;
+            color: black;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🛡 Scan Result</h1>
+
+    <div class="card">
+
+        <div id="resultText"
+             class="{% if 'Malicious' in result %}danger{% elif 'Suspicious' in result %}warn{% else %}safe{% endif %}">
+             {{ result }}
+        </div>
+        <div class="progress">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <div class="stats">
+            <div>📁 Total: <span id="total">0</span></div>
+            <div class="safe">✅ Safe: <span id="safe">0</span></div>
+            <div class="danger">🚨 Threats: <span id="threats">0</span></div>
+        </div>
+
+        <div id="finalBox"></div>
+
+        <div class="box">Threat Level: <span id="levelText">-</span></div>
+        <div class="box">Hash: <span id="hashText">-</span></div>
+        <div class="box">VirusTotal: <span id="vtText">-</span></div>
+
+        <div id="fileList"></div>
+
+        <div class="box">
+            <strong>Reasons:</strong>
+            <ul id="reasonList">
+                {% if reasons %}
+                {% for r in reasons %}
+                <li>{{ r }}</li>
+                {% endfor %}
+                {% else %}
+                <li>No issues found</li>
+                {% endif %}
+            </ul>
+        </div>
+        <!-- 🔥 EMAIL RESULT ADD -->
+        {% if emails %}
+        <div class="card">
+            <h2>📧 Email Scan Results</h2>
+        
+            {% for mail in emails %}
+            <div class="email-box">
+        
+                <p
+                    class="{% if 'Malicious' in mail.result %}danger{% elif 'Suspicious' in mail.result %}warn{% else %}safe{% endif %}">
+                    {{ mail.result }}
+                </p>
+        
+                <p><b>Content:</b> {{ mail.content }}</p>
+                <p><b>Risk:</b> {{ mail.risk }}%</p>
+        
+                <ul>
+                    {% for r in mail.reasons %}
+                    <li>{{ r }}</li>
+                    {% endfor %}
+                </ul>
+        
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    </div>
+
+    <a href="/">⬅ Scan Again</a>
+    <a id="downloadReport" href="#" target="_blank">📄 Download Report</a>
+
+    <audio id="alertSound" src="https://www.soundjay.com/buttons/sounds/beep-10.mp3"></audio>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    
+    <script>
+        let scanned = 0, total = 0, threats = 0, safe = 0;
+        let playedAlert = false;
+        let scannedFiles = new Set();
+
+        // ============================
+        // 🔥 INITIAL RESULT (URL FIX)
+        // ============================
+        window.onload = function () {
+
+            let result = "{{ result }}";
+
+            if (result && result !== "Scanning..." && result !== "") {
+
+                let resultText = document.getElementById("resultText");
+
+                resultText.innerText = result;
+
+                if (result.includes("Malicious")) {
+                    resultText.className = "danger";
+                }
+                else if (result.includes("Suspicious")) {
+                    resultText.className = "warn";
+                }
+                else {
+                    resultText.className = "safe";
+                }
+
+                // progress full
+                document.getElementById("progressBar").style.width = "100%";
+
+                document.getElementById("total").innerText = 1;
+                document.getElementById("safe").innerText = result.includes("Safe") ? 1 : 0;
+                document.getElementById("threats").innerText = result.includes("Safe") ? 0 : 1;
+
+                document.getElementById("levelText").innerText = "{{ level }}";
+                document.getElementById("hashText").innerText = "N/A";
+                document.getElementById("vtText").innerText = "N/A";
+
+                let finalBox = document.getElementById("finalBox");
+
+                if (result.includes("Malicious")) {
+                    finalBox.innerText = "🚨 MALICIOUS URL";
+                    finalBox.className = "finalDanger";
+                }
+                else if (result.includes("Suspicious")) {
+                    finalBox.innerText = "⚠ SUSPICIOUS URL";
+                    finalBox.className = "finalWarn";
+                }
+                else {
+                    finalBox.innerText = "✅ SAFE URL";
+                    finalBox.className = "finalSafe";
+                }
+
+                return; // 🔥 STOP SOCKET (important)
+            }
+        };
+
+        // ============================
+        // 🔥 SOCKET CONNECTION
+        // ============================
+        const socket = io();
+
+        socket.on("connect", () => {
+            console.log("✅ Connected");
+            document.getElementById("resultText").innerText = "🔍 Scanning started...";
+        });
+
+        socket.on("connect_error", (err) => {
+            console.log("❌ Socket error:", err);
+            document.getElementById("resultText").innerText = "❌ Connection Failed";
+        });
+
+        // ============================
+        // 🔥 LIVE SCAN EVENT
+        // ============================
+        socket.on("new_scan", function (data) {
+
+            console.log("DATA:", data);
+
+            if (!data.file || scannedFiles.has(data.file)) return;
+            scannedFiles.add(data.file);
+
+            scanned = data.scanned || 0;
+            total = data.total || 1;
+            threats = data.threats || 0;
+            safe = data.safe || 0;
+
+            let percent = Math.floor((scanned / total) * 100);
+            document.getElementById("progressBar").style.width = percent + "%";
+
+            document.getElementById("total").innerText = total;
+            document.getElementById("safe").innerText = safe;
+            document.getElementById("threats").innerText = threats;
+
+            let resultText = document.getElementById("resultText");
+
+            if (data.result === "Ransomware") {
+                resultText.innerText = "🚨 Ransomware Detected!";
+                resultText.className = "danger";
+
+                if (!playedAlert) {
+                    document.getElementById("alertSound").play();
+                    playedAlert = true;
+                }
+            }
+            else if (data.result === "Suspicious") {
+                resultText.innerText = "⚠ Suspicious File!";
+                resultText.className = "warn";
+            }
+            else {
+                resultText.innerText = "🔍 Scanning...";
+                resultText.className = "safe";
+            }
+
+            document.getElementById("levelText").innerText = data.level;
+            document.getElementById("hashText").innerText = data.hash;
+            document.getElementById("vtText").innerText = data.vt;
+
+            let div = document.createElement("div");
+            div.className = "fileItem";
+
+            if (data.result === "Ransomware") {
+                div.classList.add("fileDanger");
+                div.innerText = `🚨 ${data.file} → Ransomware (${data.risk}%)`;
+            }
+            else if (data.result === "Suspicious") {
+                div.classList.add("fileWarn");
+                div.innerText = `⚠ ${data.file} → Suspicious (${data.risk}%)`;
+            }
+            else {
+                div.classList.add("fileSafe");
+                div.innerText = `✅ ${data.file} → Safe (${data.risk}%)`;
+            }
+
+            document.getElementById("fileList").prepend(div);
+
+            document.getElementById("downloadReport").href =
+                "/reports/" + data.file + ".pdf";
+
+            // ============================
+            // 🔥 FINAL RESULT
+            // ============================
+            if (scanned === total) {
+                let finalBox = document.getElementById("finalBox");
+
+                if (threats > 0) {
+                    finalBox.innerText = `🚨 SYSTEM INFECTED (${threats} threats)`;
+                    finalBox.className = "finalDanger";
+                }
+                else {
+                    finalBox.innerText = "✅ SYSTEM SAFE";
+                    finalBox.className = "finalSafe";
+                }
+
+                resultText.innerText = "✅ Scan Completed";
+            }
+        });
+    </script>
+
+</body>
+
+</html>

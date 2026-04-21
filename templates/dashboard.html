@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Cyber Dashboard</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron&family=Poppins&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #020617, #0f172a);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 30px;
+            background: rgba(15, 23, 42, 0.9);
+            box-shadow: 0 0 10px #38bdf8;
+        }
+
+        .home {
+            background: #38bdf8;
+            padding: 8px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: black;
+            font-weight: bold;
+        }
+
+        .cards {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin: 20px;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            width: 18%;
+            text-align: center;
+        }
+
+        .search-box {
+            text-align: center;
+            margin: 20px;
+        }
+
+        input {
+            padding: 10px;
+            width: 300px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            margin: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #1e293b;
+            color: #38bdf8;
+            padding: 12px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        tr:hover {
+            background: #1e293b;
+        }
+
+        /* 🔥 NEW ID STYLE */
+        .id-badge {
+            background: #38bdf8;
+            color: black;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* 🔥 TARGET STYLE */
+        .target {
+            max-width: 220px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .target span {
+            opacity: 0.7;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+
+        .safe {
+            color: #22c55e;
+        }
+
+        .danger {
+            color: #ef4444;
+        }
+
+        .warn {
+            color: #facc15;
+        }
+
+        .badge {
+            padding: 5px 10px;
+            border-radius: 6px;
+        }
+
+        .high {
+            background: red;
+        }
+
+        .med {
+            background: orange;
+        }
+
+        .low {
+            background: green;
+        }
+
+        .download {
+            background: #38bdf8;
+            padding: 5px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            color: black;
+        }
+
+        #alert {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: red;
+            padding: 15px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="alert">🚨 Threat Detected!</div>
+
+    <div class="header">
+        <h2>🛡 Cyber Security Dashboard</h2>
+        <a href="/" class="home">⬅ Home</a>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="search" placeholder="Search..." onkeyup="filterTable()">
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <h2>{{ stats.total }}</h2>Total
+        </div>
+        <div class="card">
+            <h2>{{ stats.threats }}</h2>Threats
+        </div>
+        <div class="card">
+            <h2>{{ stats.safe }}</h2>Safe
+        </div>
+        <div class="card">
+            <h2>{{ stats.high }}</h2>High Risk
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table id="table">
+
+            <tr>
+                <th>ID</th>
+                <th>Target</th>
+                <th>Type</th>
+                <th>Result</th>
+                <th>Risk</th>
+                <th>Level</th>
+                <th>Report</th>
+            </tr>
+
+            {% for row in history %}
+            <tr>
+
+                <!-- 🔥 ID FIX -->
+                <td><span class="id-badge">#{{ row[0] }}</span></td>
+
+                <!-- 🔥 TARGET FIX -->
+                <td class="target" title="{{ row[1] }}">
+                    {% if "http" in row[1] %}
+                    <span>🌐</span>{{ row[1] }}
+                    {% elif "@" in row[1] %}
+                    <span>📧</span>{{ row[1] }}
+                    {% else %}
+                    <span>📁</span>{{ row[1] }}
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if "http" in row[1] %}URL
+                    {% elif "@" in row[1] %}Email
+                    {% else %}File{% endif %}
+                </td>
+
+                <td
+                    class="{% if row[2]=='Ransomware' %}danger{% elif row[2]=='Suspicious' %}warn{% else %}safe{% endif %}">
+                    {{ row[2] }}
+                </td>
+
+                <td>{{ row[3] }}%</td>
+
+                <td>
+                    <span class="badge 
+        {% if row[4]=='High' %}high
+        {% elif row[4]=='Medium' %}med
+        {% else %}low{% endif %}">
+                        {{ row[4] }}
+                    </span>
+                </td>
+
+                <td>
+                    <a href="/reports/{{ row[1]|replace('/','_') }}.pdf" target="_blank" class="download">
+                        PDF
+                    </a>
+                </td>
+
+            </tr>
+            {% endfor %}
+
+        </table>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+    <script>
+        var socket = io();
+
+        socket.on("new_scan", function (data) {
+
+            let table = document.getElementById("table");
+            let row = table.insertRow(1);
+
+            row.innerHTML = `
+        <td><span class="id-badge">NEW</span></td>
+        <td class="target" title="${data.file}">
+            ${data.file.includes("http") ? "🌐" : "📁"} ${data.file}
+        </td>
+        <td>${data.file.includes("http") ? "URL" : "File"}</td>
+        <td>${data.result}</td>
+        <td>${data.risk}%</td>
+        <td>${data.level}</td>
+        <td>Live</td>
+    `;
+
+            if (data.result === "Ransomware") {
+                document.getElementById("alert").style.display = "block";
+                setTimeout(() => {
+                    document.getElementById("alert").style.display = "none";
+                }, 3000);
+            }
+        });
+
+        /* SEARCH */
+        function filterTable() {
+            let input = document.getElementById("search").value.toLowerCase();
+            let rows = document.getElementById("table").rows;
+
+            for (let i = 1; i < rows.length; i++) {
+                let text = rows[i].innerText.toLowerCase();
+                rows[i].style.display = text.includes(input) ? "" : "none";
+            }
+        }
+    </script>
+
+</body>
+
+</html>
