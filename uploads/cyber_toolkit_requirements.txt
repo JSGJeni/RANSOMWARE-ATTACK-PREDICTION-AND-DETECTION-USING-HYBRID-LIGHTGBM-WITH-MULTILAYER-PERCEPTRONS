@@ -1,5 +1,0 @@
-flask
-python-nmap
-scapy
-yara-python
-hashlib
